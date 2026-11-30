@@ -170,12 +170,28 @@ ABILITY_TYPE_HINTS = {
     AbilityTypes.ANCIENT_TRAIT: "AncientTrait",
 }
 
-def with_sort_order(entries: List[dict]) -> List[dict]:
-    """Stamps PIE_ABILITIES `sortOrder` so the ability panel keeps printed order, abilities first."""
+# The ability panel has room for 5 buttons; a 6th runs off it. Rows that carry
+# `bonusInfo` are listed by the client in its scrolling bonus list instead
+# (5 per page, with arrows), so a Pokemon with more than 5 abilities and attacks
+# (Greninja V-UNION, Mew-EX Versatile, Mewtwo & Mew-GX Perfection) shows the
+# rest there.
+ABILITY_PANEL_SLOTS = 5
+
+
+def with_sort_order(entries: List[dict], owner_types: Optional[List[int]] = None) -> List[dict]:
+    """Stamps PIE_ABILITIES `sortOrder` so the ability panel keeps printed order,
+    abilities first. Rows past ABILITY_PANEL_SLOTS get `bonusInfo` (button colour
+    from `owner_types`) so the client lists them in its scrolling bonus list."""
     ranked = sorted(range(len(entries)),
                     key=lambda i: entries[i].get("abilityType") == "Attack")
     order = {index: rank for rank, index in enumerate(ranked)}
-    return [{**entry, "sortOrder": order[i]} for i, entry in enumerate(entries)]
+    out = []
+    for i, entry in enumerate(entries):
+        row = {**entry, "sortOrder": order[i]}
+        if order[i] >= ABILITY_PANEL_SLOTS and "bonusInfo" not in row:
+            row["bonusInfo"] = {"originalOwnerTypes": list(owner_types or [PokemonTypes.COLORLESS.value])}
+        out.append(row)
+    return out
 
 
 class Ability:
@@ -546,7 +562,8 @@ class PokemonCardDef(CardDefinition):
                 ABILITIES_BY_ID[a.ability_id] = a
                 ability_list.append(a.to_dict())
             self.extra_attributes[str(AttrID.PIE_ABILITIES.value)] = {
-                "type": "json", "value": json.dumps(with_sort_order(ability_list))
+                "type": "json",
+                "value": json.dumps(with_sort_order(ability_list, [t.value for t in elements])),
             }
         else:
             self.extra_attributes[str(AttrID.PIE_ABILITIES.value)] = {

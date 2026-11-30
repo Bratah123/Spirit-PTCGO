@@ -4282,7 +4282,7 @@ class GameSession:
             if key not in seen:
                 seen.add(key)
                 entries.append(row)
-        return with_sort_order(entries)
+        return with_sort_order(entries, list(pokemon.get_attribute(AttrID.POKEMON_TYPES) or []))
 
     async def refresh_granted_abilities(self, pokemon: PokemonEntity):
         """Rebroadcasts `pokemon`'s canonical PIE_ABILITIES (also sheds any
