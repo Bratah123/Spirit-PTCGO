@@ -170,12 +170,20 @@ ABILITY_TYPE_HINTS = {
     AbilityTypes.ANCIENT_TRAIT: "AncientTrait",
 }
 
-def with_sort_order(entries: List[dict]) -> List[dict]:
-    """Stamps PIE_ABILITIES `sortOrder` so the ability panel keeps printed order, abilities first."""
+def with_sort_order(entries: List[dict], owner_types: Optional[List[int]] = None,
+                    attacks_to_side: bool = False) -> List[dict]:
+    """Stamps PIE_ABILITIES `sortOrder` (abilities first); attacks_to_side moves every attack to the side list."""
     ranked = sorted(range(len(entries)),
                     key=lambda i: entries[i].get("abilityType") == "Attack")
     order = {index: rank for rank, index in enumerate(ranked)}
-    return [{**entry, "sortOrder": order[i]} for i, entry in enumerate(entries)]
+    colour = list(owner_types or [PokemonTypes.COLORLESS.value])
+    out = []
+    for i, entry in enumerate(entries):
+        row = {**entry, "sortOrder": order[i]}
+        if attacks_to_side and "bonusInfo" not in row and row.get("abilityType") == "Attack":
+            row["bonusInfo"] = {"originalOwnerTypes": colour}
+        out.append(row)
+    return out
 
 
 class Ability:
@@ -546,7 +554,9 @@ class PokemonCardDef(CardDefinition):
                 ABILITIES_BY_ID[a.ability_id] = a
                 ability_list.append(a.to_dict())
             self.extra_attributes[str(AttrID.PIE_ABILITIES.value)] = {
-                "type": "json", "value": json.dumps(with_sort_order(ability_list))
+                "type": "json", "value": json.dumps(with_sort_order(
+                    ability_list, [t.value for t in elements],
+                    attacks_to_side="V-UNION" in (subtypes or [])))
             }
         else:
             self.extra_attributes[str(AttrID.PIE_ABILITIES.value)] = {
