@@ -172,13 +172,7 @@ ABILITY_TYPE_HINTS = {
 
 def with_sort_order(entries: List[dict], owner_types: Optional[List[int]] = None,
                     attacks_to_side: bool = False) -> List[dict]:
-    """Stamps PIE_ABILITIES `sortOrder` so the ability panel keeps printed order, abilities first.
-
-    attacks_to_side (V-UNIONs) gives every attack row `bonusInfo`, which makes
-    the client list those attacks in its scrolling bonus list beside the ability
-    panel (5 per page, with arrows) instead of the panel's fixed buttons, coloured
-    by `owner_types`. The client only lists attacks it is offered, so the ones the
-    Pokemon can pay for show there."""
+    """Stamps PIE_ABILITIES `sortOrder` (abilities first); attacks_to_side moves every attack to the side list."""
     ranked = sorted(range(len(entries)),
                     key=lambda i: entries[i].get("abilityType") == "Attack")
     order = {index: rank for rank, index in enumerate(ranked)}
